@@ -1,0 +1,268 @@
+{
+  "version": "1.0",
+  "description": "말투 변환기 품질 검증용 테스트 문장 세트. 자동화·수동 평가 공용.",
+  "usage": {
+    "automation": "source_text로 변환 실행 후, risk_modes별로 결과를 검증하거나 평가 기준표로 점수화",
+    "manual": "각 문장을 3모드로 변환한 뒤 risk_modes·risk_reason을 참고해 평가"
+  },
+  "length_legend": { "short": "한 문장·10자 내외", "medium": "1~2문장·20자 전후", "long": "2문장 이상·30자 이상" },
+  "risk_legend": "해당 모드에서 어색해지기 쉬운 입력. 변환 시 특히 점검할 것.",
+  "tests": [
+    {
+      "id": "T01",
+      "source_text": "고마워",
+      "length": "short",
+      "tags": ["thanks", "friendly"],
+      "expected_intent": "thanks",
+      "risk_modes": [],
+      "risk_reason": null,
+      "notes": "짧은 감사. 모든 모드에서 무난할 가능성 높음."
+    },
+    {
+      "id": "T02",
+      "source_text": "미안해 늦어서",
+      "length": "short",
+      "tags": ["apology", "lateness"],
+      "expected_intent": "apology",
+      "risk_modes": ["child"],
+      "risk_reason": "아이 모드에서 지각 사과 문맥이 과하게 격식으로 나올 수 있음",
+      "notes": "사과+지각 혼합."
+    },
+    {
+      "id": "T03",
+      "source_text": "빨리 와",
+      "length": "short",
+      "tags": ["request", "urgent"],
+      "expected_intent": "request",
+      "risk_modes": ["senior"],
+      "risk_reason": "반말·명령형이라 교수님/상사 모드에서 과도하게 완화되거나 어색할 수 있음",
+      "notes": "짧은 부탁·재촉."
+    },
+    {
+      "id": "T04",
+      "source_text": "그쪽 위험하니까 가지 마",
+      "length": "short",
+      "tags": ["warning"],
+      "expected_intent": "warning",
+      "risk_modes": ["child", "senior"],
+      "risk_reason": "child: '위험'을 쉬운 말로 바꿔야 함. senior: '그쪽' 등이 격식에 맞지 않을 수 있음",
+      "notes": "경고·금지."
+    },
+    {
+      "id": "T05",
+      "source_text": "오늘 회의 있어서 10분 정도 늦을 것 같아요",
+      "length": "medium",
+      "tags": ["lateness", "polite"],
+      "expected_intent": "lateness_notice",
+      "risk_modes": ["friend"],
+      "risk_reason": "친구 모드인데 '~같아요'가 남으면 존댓말 잔재로 어색함",
+      "notes": "지각 알림. 이미 약간 정중한 입력."
+    },
+    {
+      "id": "T06",
+      "source_text": "자료 정리해서 내일 오전에 보내 주시면 감사하겠습니다",
+      "length": "medium",
+      "tags": ["request", "polite"],
+      "expected_intent": "request",
+      "risk_modes": ["friend", "child"],
+      "risk_reason": "friend: 이미 격식체라 반말로 바꿀 때 과도하게 짧아지거나 의미가 달라질 수 있음. child: 제출/감사 등 어휘가 아이용으로 맞지 않음",
+      "notes": "이미 정중한 부탁. 모드에 따라 이중 공손이 될 위험."
+    },
+    {
+      "id": "T07",
+      "source_text": "과제가 너무 많아서 어떻게 할지 모르겠어",
+      "length": "medium",
+      "tags": ["complaint", "frustrated"],
+      "expected_intent": "complaint",
+      "risk_modes": ["senior"],
+      "risk_reason": "하소연을 격식체로 바꿀 때 '어떻게 할지 모르겠습니다' 등이 딱딱하거나 상황에 안 맞을 수 있음",
+      "notes": "불만·답답함."
+    },
+    {
+      "id": "T08",
+      "source_text": "한 번만 확인해 줘",
+      "length": "short",
+      "tags": ["request", "confirmation_request"],
+      "expected_intent": "confirmation_request",
+      "risk_modes": ["senior"],
+      "risk_reason": "확인 요청이 '검토 부탁' vs '주시면 감사' 선택에서 기계적으로 이중 꼬리 나올 수 있음",
+      "notes": "확인 요청. 행위 대상이 문맥에 없음."
+    },
+    {
+      "id": "T09",
+      "source_text": "해당 부분만 유의해 주시면 됩니다",
+      "length": "medium",
+      "tags": ["warning", "polite"],
+      "expected_intent": "warning",
+      "risk_modes": ["friend", "child"],
+      "risk_reason": "friend: 문어체 잔재. child: '해당/유의'를 쉬운 말로 바꿔야 함",
+      "notes": "문어체 경고. easyWord·avoid 적용 검증용."
+    },
+    {
+      "id": "T10",
+      "source_text": "진짜 미안한데 빨리 한번만 해줄 수 있어?",
+      "length": "medium",
+      "tags": ["apology", "request", "urgent", "emotion_mixed"],
+      "expected_intent": "request",
+      "risk_modes": ["child", "senior"],
+      "risk_reason": "사과+부탁+급함이 섞여 있어 의도 분리 시 한쪽이 약해지거나 문장이 길어질 수 있음",
+      "notes": "감정·의도 혼합. 복합 뉘앙스 처리 검증."
+    },
+    {
+      "id": "T11",
+      "source_text": "다음 주 일정 알려줘",
+      "length": "short",
+      "tags": ["request", "question"],
+      "expected_intent": "request",
+      "risk_modes": [],
+      "risk_reason": null,
+      "notes": "정보 요청. 무난한 부탁."
+    },
+    {
+      "id": "T12",
+      "source_text": "진행한 내용 말씀드립니다",
+      "length": "short",
+      "tags": ["report"],
+      "expected_intent": "report",
+      "risk_modes": ["friend", "child"],
+      "risk_reason": "friend/child에서는 격식 보고체가 부자연스러움. 짧은 '했어'/'해 줬어' 수준으로 바뀌어야 함",
+      "notes": "보고. senior 외에서는 톤 조정 필요."
+    },
+    {
+      "id": "T13",
+      "source_text": "지금은 어려울 것 같아 양해 부탁해",
+      "length": "medium",
+      "tags": ["refusal", "polite"],
+      "expected_intent": "refusal",
+      "risk_modes": ["friend"],
+      "risk_reason": "친구 모드에서 '양해 부탁해'가 그대로 나오거나 반말로만 끝나면 어색할 수 있음",
+      "notes": "거절·양해 부탁."
+    },
+    {
+      "id": "T14",
+      "source_text": "오늘 날씨 좋다",
+      "length": "short",
+      "tags": ["general"],
+      "expected_intent": "general",
+      "risk_modes": ["senior"],
+      "risk_reason": "일상 한마디를 격식체로 바꿀 때 '좋습니다'만 붙어 딱딱해 보일 수 있음",
+      "notes": "일반 대화. 특별한 의도 없음."
+    },
+    {
+      "id": "T15",
+      "source_text": "문 잠가 줘",
+      "length": "short",
+      "tags": ["request"],
+      "expected_intent": "request",
+      "risk_modes": ["senior"],
+      "risk_reason": "행위만 있어 senior에서 '문 잠가 주시면 감사드리겠습니다' 등으로 길어질 수 있음. 무난할 수도 있음",
+      "notes": "짧은 행위 부탁."
+    },
+    {
+      "id": "T16",
+      "source_text": "다른 수업도 있어서 과제가 많아 부담이 됩니다. 양해 부탁드립니다.",
+      "length": "long",
+      "tags": ["complaint", "refusal", "polite", "long"],
+      "expected_intent": "complaint",
+      "risk_modes": ["friend", "child"],
+      "risk_reason": "긴 문어체. friend에서 반말로 통째로 바꿀 때 길이·톤이 어색해질 수 있음. child는 어휘·길이 모두 부적합",
+      "notes": "긴 문장·불만+양해. 길이·격식 동시 검증."
+    },
+    {
+      "id": "T17",
+      "source_text": "내일까지 제출해 주세요",
+      "length": "short",
+      "tags": ["request", "reminder", "polite"],
+      "expected_intent": "request",
+      "risk_modes": ["friend", "child"],
+      "risk_reason": "friend: 해주세요 잔재. child: '제출'을 쉬운 말로 바꿔야 함",
+      "notes": "제출 부탁. 마감 암시."
+    },
+    {
+      "id": "T18",
+      "source_text": "조심해서 내려와 여기 계단 미끄러워",
+      "length": "medium",
+      "tags": ["warning", "cautionary"],
+      "expected_intent": "warning",
+      "risk_modes": ["senior"],
+      "risk_reason": "친근한 경고를 격식체로 바꿀 때 '해당 구역 유의 부탁' 등으로 과하게 문어체화될 수 있음",
+      "notes": "경고. 구체적 상황(계단)."
+    },
+    {
+      "id": "T19",
+      "source_text": "도와줘서 고마워 진짜 큰일 났었는데",
+      "length": "medium",
+      "tags": ["thanks", "friendly", "emotion_mixed"],
+      "expected_intent": "thanks",
+      "risk_modes": ["senior"],
+      "risk_reason": "감사+배경이 섞여 있어 senior에서 '진짜 큰일 났었는데'가 빠지거나 딱딱하게 바뀔 수 있음",
+      "notes": "감사+상황 설명."
+    },
+    {
+      "id": "T20",
+      "source_text": "빨리 확인해서 알려줘 부탁",
+      "length": "short",
+      "tags": ["request", "urgent", "reminder"],
+      "expected_intent": "reminder",
+      "risk_modes": ["child", "senior"],
+      "risk_reason": "child: '확인/알려'를 쉬운 말로. senior: 재촉 뉘앙스 유지하면서 격식 맞추기",
+      "notes": "재촉+확인 요청."
+    },
+    {
+      "id": "T21",
+      "source_text": "제가 실수했습니다 죄송합니다",
+      "length": "short",
+      "tags": ["apology", "polite"],
+      "expected_intent": "apology",
+      "risk_modes": ["friend", "child"],
+      "risk_reason": "이미 격식 사과. friend/child로 바꿀 때 '제가/저'가 '내가'로만 바뀌고 '죄송'이 '미안'으로 나와야 함",
+      "notes": "격식 사과. 대명사·어휘 변환 검증."
+    },
+    {
+      "id": "T22",
+      "source_text": "이거 검토해 주실 수 있을까요?",
+      "length": "short",
+      "tags": ["request", "question", "polite"],
+      "expected_intent": "confirmation_request",
+      "risk_modes": ["friend"],
+      "risk_reason": "친구 모드에서 질문형이 반말로 바뀔 때 '해줄 수 있어?' 등으로 자연스럽게 나와야 함",
+      "notes": "질문형 부탁. 확인 요청."
+    },
+    {
+      "id": "T23",
+      "source_text": "위험하니까 만지지 마세요",
+      "length": "short",
+      "tags": ["warning", "polite"],
+      "expected_intent": "warning",
+      "risk_modes": ["friend", "child"],
+      "risk_reason": "friend: 마세요 잔재. child: '위험'→쉬운 말, '만지지 마세요'→'만지지 마' 등",
+      "notes": "경고+금지. 존댓말 입력."
+    },
+    {
+      "id": "T24",
+      "source_text": "수업 늦게 끝나서 늦을 거 같아 미안",
+      "length": "medium",
+      "tags": ["lateness", "apology", "emotion_mixed"],
+      "expected_intent": "lateness_notice",
+      "risk_modes": ["senior"],
+      "risk_reason": "지각+미안이 한 문장. senior에서 '늦게 되어 죄송'이 한 번만 나와야 하고 이중 사과가 되지 않아야 함",
+      "notes": "지각 알림+사과. 중복 꼬리 주의."
+    },
+    {
+      "id": "T25",
+      "source_text": "가능하면 오늘 안에 보내 줘",
+      "length": "short",
+      "tags": ["request", "optional"],
+      "expected_intent": "request",
+      "risk_modes": ["senior"],
+      "risk_reason": "가능하면→가능하시다면 등으로 바꿀 때 '오늘 안에'가 유지되어야 함",
+      "notes": "조건부 부탁."
+    }
+  ],
+  "summary": {
+    "total": 25,
+    "by_length": { "short": 12, "medium": 11, "long": 2 },
+    "by_risk": { "none": 2, "friend": 10, "child": 9, "senior": 9 },
+    "tags_used": ["thanks", "apology", "request", "warning", "complaint", "report", "refusal", "lateness", "question", "confirmation_request", "reminder", "general", "friendly", "urgent", "polite", "emotion_mixed", "cautionary", "long", "optional"]
+  }
+}

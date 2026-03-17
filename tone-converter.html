@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>말투 변환기</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    :root {
+      --bg: #020617;
+      --surface: #020617;
+      --panel: #020617;
+      --card: #020617;
+      --card-alt: #020617;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-strong: rgba(56, 189, 248, 0.3);
+      --border-subtle: rgba(148, 163, 184, 0.35);
+      --text: #e5e7eb;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      --danger: #f97373;
+    }
+    body {
+      min-height: 100vh;
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: radial-gradient(circle at 0% 0%, #0f172a 0, #020617 45%, #000 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .app-root {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 1.5rem;
+    }
+    .app-title {
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    .app-badge {
+      font-size: 0.7rem;
+      border-radius: 999px;
+      padding: 0.18rem 0.6rem;
+      border: 1px solid rgba(148, 163, 184, 0.65);
+      color: var(--text-muted);
+    }
+    .app-subtitle {
+      margin-top: 0.4rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr);
+      gap: 1rem;
+    }
+    .panel {
+      background: radial-gradient(circle at 0 0, rgba(148, 163, 184, 0.2) 0, rgba(15, 23, 42, 0.9) 26%, rgba(2, 6, 23, 0.98) 70%);
+      border-radius: 1.1rem;
+      padding: 1.1rem 1.1rem 1.2rem;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      box-shadow:
+        0 24px 60px rgba(15, 23, 42, 0.85),
+        0 0 0 1px rgba(15, 23, 42, 0.8);
+      position: relative;
+      overflow: hidden;
+    }
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: -80%;
+      background:
+        radial-gradient(circle at 0 0, rgba(56, 189, 248, 0.12), transparent 48%),
+        radial-gradient(circle at 100% 0, rgba(56, 189, 248, 0.07), transparent 55%),
+        radial-gradient(circle at 50% 120%, rgba(37, 99, 235, 0.1), transparent 60%);
+      mix-blend-mode: screen;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+    .panel-inner {
+      position: relative;
+      z-index: 1;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.5rem;
+      gap: 0.75rem;
+    }
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #e5e7eb;
+      letter-spacing: 0;
+    }
+    .panel-caption {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+    textarea {
+      width: 100%;
+      min-height: 230px;
+      resize: vertical;
+      background: rgba(15, 23, 42, 0.88);
+      border-radius: 0.85rem;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      color: var(--text);
+      padding: 0.9rem 0.95rem;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      outline: none;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+    textarea::placeholder {
+      color: var(--text-dim);
+    }
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow:
+        0 0 0 1px rgba(15, 23, 42, 0.95),
+        0 0 0 1px rgba(56, 189, 248, 0.7),
+        0 10px 40px rgba(15, 23, 42, 0.9);
+    }
+    .input-footer {
+      margin-top: 0.35rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+    .sample-select {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.4rem;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      max-width: 180px;
+    }
+    .input-error {
+      margin-top: 0.35rem;
+      padding: 0.4rem 0.6rem;
+      font-size: 0.8rem;
+      color: var(--danger);
+      background: rgba(249, 115, 115, 0.1);
+      border-radius: 0.5rem;
+      border: 1px solid rgba(249, 115, 115, 0.3);
+    }
+    .counter {
+      opacity: 0.9;
+    }
+    .controls {
+      margin-top: 0.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+    .mode-tabs {
+      display: inline-flex;
+      padding: 0.2rem;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.9);
+    }
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      padding: 0.25rem 0.8rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: background 0.18s, color 0.18s, transform 0.12s;
+      white-space: nowrap;
+    }
+    .mode-tab span {
+      font-size: 0.98rem;
+    }
+    .mode-tab[data-active="true"] {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(56, 189, 248, 0.05));
+      color: #e5e7eb;
+    }
+    .mode-tab:active {
+      transform: scale(0.97);
+    }
+    .select-row {
+      margin-left: auto;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .field-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 0.15rem;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      min-width: 120px;
+    }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      font-size: 0.78rem;
+      padding: 0.4rem 1.9rem 0.4rem 0.7rem;
+      outline: none;
+      position: relative;
+    }
+    .select-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .select-wrapper::after {
+      content: "▾";
+      position: absolute;
+      right: 0.55rem;
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.6);
+    }
+    .options-row {
+      margin-top: 0.65rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.8rem;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+    }
+    .chip-group {
+      display: inline-flex;
+      gap: 0.25rem;
+      border-radius: 999px;
+      padding: 0.1rem 0.1rem;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+    }
+    .chip {
+      border-radius: 999px;
+      border: none;
+      font-size: 0.75rem;
+      padding: 0.2rem 0.7rem;
+      color: var(--text-muted);
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.16s, color 0.16s;
+    }
+    .chip[data-active="true"] {
+      background: rgba(56, 189, 248, 0.28);
+      color: #e5e7eb;
+    }
+    .show-all-wrap { display: flex; align-items: center; }
+    .show-all-label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; font-size: 0.8rem; color: var(--text-muted); }
+    .show-all-label input { accent-color: var(--accent); }
+    .primary-row {
+      margin-top: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+    .btn-primary {
+      border-radius: 999px;
+      border: none;
+      padding: 0.55rem 1.25rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: #0f172a;
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow:
+        0 14px 35px rgba(8, 47, 73, 0.9),
+        0 0 0 1px rgba(15, 23, 42, 0.9);
+      transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, filter 0.15s;
+    }
+    .btn-primary span.icon {
+      font-size: 0.95rem;
+    }
+    .btn-primary:active {
+      transform: translateY(1px);
+      box-shadow:
+        0 10px 25px rgba(8, 47, 73, 0.9),
+        0 0 0 1px rgba(15, 23, 42, 0.9);
+      filter: brightness(0.95);
+    }
+    .btn-primary[disabled] {
+      opacity: 0.5;
+      cursor: default;
+      box-shadow: none;
+    }
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+    .result-meta {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      border-radius: 999px;
+      padding: 0.18rem 0.6rem;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.8);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .pill span {
+      font-size: 0.9em;
+    }
+    .btn-ghost {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.65);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      padding: 0.3rem 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn-ghost span.icon {
+      font-size: 0.9rem;
+    }
+    .btn-ghost:hover {
+      background: rgba(15, 23, 42, 0.95);
+      border-color: rgba(148, 163, 184, 0.9);
+      color: #e5e7eb;
+    }
+    .btn-ghost:active {
+      transform: translateY(1px);
+    }
+    .result-list {
+      margin-top: 0.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 0.35rem;
+    }
+    .result-card {
+      background: rgba(15, 23, 42, 0.92);
+      border-radius: 0.9rem;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      padding: 0.7rem 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.85);
+    }
+    .result-card--best {
+      border-color: rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2), 0 14px 32px rgba(15, 23, 42, 0.85);
+    }
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .result-label {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+    .result-text {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+    .compare {
+      margin-top: 0.8rem;
+      border-radius: 0.75rem;
+      border: 1px dashed rgba(148, 163, 184, 0.6);
+      padding: 0.55rem 0.7rem;
+      background: rgba(15, 23, 42, 0.83);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 0.7rem;
+    }
+    .compare-title {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-bottom: 0.15rem;
+    }
+    .compare-text {
+      font-size: 0.8rem;
+      line-height: 1.6;
+      max-height: 90px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .result-card .result-reason {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 0.25rem;
+      line-height: 1.4;
+    }
+    .review-panel {
+      margin-top: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.65rem;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.75);
+      font-size: 0.78rem;
+    }
+    .review-panel.review-ok {
+      border-color: rgba(34, 197, 94, 0.4);
+      background: rgba(34, 197, 94, 0.08);
+      color: var(--text-muted);
+    }
+    .review-panel.review-issues {
+      border-color: rgba(248, 202, 76, 0.45);
+      background: rgba(248, 202, 76, 0.06);
+    }
+    .review-panel .review-title { font-weight: 600; color: var(--text-muted); margin-bottom: 0.2rem; }
+    .review-panel ul { margin: 0; padding-left: 1rem; color: var(--text-dim); }
+    .tweak-row {
+      margin-top: 0.6rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .tweak-btn {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      padding: 0.35rem 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .tweak-btn:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--text);
+    }
+    .empty-state {
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      margin-top: 1.3rem;
+      text-align: center;
+    }
+    .empty-state span {
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+    .empty-hints {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      body {
+        padding: 1.1rem;
+      }
+    }
+    @media (max-width: 640px) {
+      .controls {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .select-row {
+        margin-left: 0;
+      }
+      .primary-row {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+      .btn-primary {
+        width: 100%;
+        justify-content: center;
+      }
+      .compare {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-root">
+    <header>
+      <div class="app-title">
+        <span>말투 변환기</span>
+        <span class="app-badge">한국어 말투 재작성</span>
+      </div>
+      <p class="app-subtitle">같은 내용이라도, 상대에 맞게 자연스럽게 다시 써 줍니다.</p>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-inner">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">원문 입력</h2>
+              <p class="panel-caption">상황을 설명하듯 자연스럽게 써 주세요.</p>
+            </div>
+          </div>
+
+          <textarea id="sourceInput" placeholder="예) 오늘 안에 자료 정리해서 보내&#10;예) 조심 안 하면 다칠 수도 있어&#10;예) 나 오늘 좀 늦어" maxlength="500"></textarea>
+
+          <div class="input-footer">
+            <span class="counter" id="charCounter">0자</span>
+            <span class="counter" id="sentenceCounter">0문장 추정</span>
+            <div class="field" style="min-width: auto;">
+              <span class="field-label">예문 불러오기</span>
+              <select id="sampleSelect" class="sample-select">
+                <option value="">선택</option>
+                <option value="오늘 안에 자료 정리해서 보내">부탁 (자료 보내기)</option>
+                <option value="나 수업이 늦게 끝나서 늦을 거 같아">지각 알림</option>
+                <option value="도와줘서 고마워">감사</option>
+                <option value="늦어서 미안해">사과</option>
+                <option value="그쪽은 위험하니까 가면 안 돼">경고</option>
+                <option value="한 번만 확인해 줘">확인 요청</option>
+                <option value="과제가 너무 많아서 힘들어">불만/하소연</option>
+                <option value="다음 주 일정 알려줘">정보 요청</option>
+              </select>
+            </div>
+          </div>
+          <div id="inputError" class="input-error" style="display:none;" role="alert"></div>
+
+          <div class="controls">
+            <div class="mode-tabs" id="modeTabs">
+              <button class="mode-tab" data-mode="friend" data-active="true">
+                <span>👥</span><span>친한 친구</span>
+              </button>
+              <button class="mode-tab" data-mode="child">
+                <span>🧒</span><span>어린 아이</span>
+              </button>
+              <button class="mode-tab" data-mode="senior">
+                <span>📚</span><span>교수님·상사</span>
+              </button>
+            </div>
+
+            <div class="select-row">
+              <div class="field">
+                <span class="field-label">상황</span>
+                <div class="select-wrapper">
+                  <select id="scenarioSelect">
+                    <option value="general">일반 대화</option>
+                    <option value="request">부탁</option>
+                    <option value="confirmation_request">확인 요청</option>
+                    <option value="reminder">재촉</option>
+                    <option value="apology">사과</option>
+                    <option value="report">보고</option>
+                    <option value="question">질문</option>
+                    <option value="refusal">거절</option>
+                    <option value="thanks">감사</option>
+                    <option value="warning">주의</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="options-row">
+            <div>
+              <span class="field-label">말투 강도</span>
+              <div class="chip-group" id="strengthChips">
+                <button class="chip" data-strength="low">약하게</button>
+                <button class="chip" data-strength="normal" data-active="true">보통</button>
+                <button class="chip" data-strength="high">강하게</button>
+              </div>
+            </div>
+            <div>
+              <span class="field-label">문장 길이</span>
+              <div class="chip-group" id="lengthChips">
+                <button class="chip" data-length="short">짧게</button>
+                <button class="chip" data-length="normal" data-active="true">보통</button>
+                <button class="chip" data-length="detailed">자세히</button>
+              </div>
+            </div>
+            <div class="show-all-wrap">
+              <label class="show-all-label">
+                <input type="checkbox" id="showAllCandidates" checked />
+                <span class="field-label">후보 2~3개 모두 보기</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="primary-row">
+            <p class="hint">같은 문장도 상대에 따라 어투·어휘·길이를 조절해 줍니다.</p>
+            <button class="btn-primary" id="transformBtn">
+              <span class="icon">✨</span>
+              <span>말투 변환하기</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-inner">
+          <div class="results-header">
+            <div>
+              <h2 class="panel-title">변환 결과</h2>
+              <p class="panel-caption">한국어 화자에게 자연스럽게 들리는 표현을 우선합니다.</p>
+            </div>
+            <div class="result-meta">
+              <div class="pill" id="currentModePill">
+                <span>👥</span><span>친한 친구 · 일반 대화</span>
+              </div>
+              <button class="btn-ghost" id="copyAllBtn">
+                <span class="icon">📋</span>
+                <span>전체 복사</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="resultList" class="result-list">
+            <div class="empty-state" id="emptyState">
+              <span>왼쪽에 문장을 입력하고 말투를 선택해 보세요.</span>
+              <div class="empty-hints">
+                예) \"오늘 안에 자료 정리해서 보내\" → 교수님·상사 모드, 부탁<br>
+                예) \"조심 안 하면 다칠 수도 있어\" → 어린 아이 모드, 주의
+              </div>
+            </div>
+          </div>
+
+          <div id="reviewPanel" class="review-panel" style="display:none;"></div>
+          <div id="tweakRow" class="tweak-row" style="display:none;">
+            <button type="button" class="tweak-btn" data-tweak="natural">더 자연스럽게</button>
+            <button type="button" class="tweak-btn" data-tweak="polite">더 정중하게</button>
+            <button type="button" class="tweak-btn" data-tweak="simple">더 쉽게</button>
+          </div>
+
+          <div class="compare" id="compareBox" style="display:none;">
+            <div>
+              <div class="compare-title">원문</div>
+              <div class="compare-text" id="compareSource"></div>
+            </div>
+            <div>
+              <div class="compare-title">비교할 결과</div>
+              <div class="compare-text" id="compareResult"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="tone-mode-config.js"></script>
+  <script type="module">
+    const MAX_INPUT_LENGTH = 500;
+    const sourceInput = document.getElementById('sourceInput');
+    const charCounter = document.getElementById('charCounter');
+    const sentenceCounter = document.getElementById('sentenceCounter');
+    const modeTabs = document.getElementById('modeTabs');
+    const scenarioSelect = document.getElementById('scenarioSelect');
+    const strengthChips = document.getElementById('strengthChips');
+    const lengthChips = document.getElementById('lengthChips');
+    const transformBtn = document.getElementById('transformBtn');
+    const resultList = document.getElementById('resultList');
+    const copyAllBtn = document.getElementById('copyAllBtn');
+    const currentModePill = document.getElementById('currentModePill');
+    const compareBox = document.getElementById('compareBox');
+    const compareSource = document.getElementById('compareSource');
+    const compareResult = document.getElementById('compareResult');
+    const reviewPanel = document.getElementById('reviewPanel');
+    const tweakRow = document.getElementById('tweakRow');
+    const sampleSelect = document.getElementById('sampleSelect');
+    const inputError = document.getElementById('inputError');
+
+    const MODE_LABELS = (typeof window !== 'undefined' && window.MODES) || {
+      friend: '친한 친구',
+      child: '어린 아이',
+      senior: '교수님·상사'
+    };
+
+    const SCENARIO_LABELS = {
+      general: '일반 대화',
+      request: '부탁',
+      confirmation_request: '확인 요청',
+      reminder: '재촉',
+      apology: '사과',
+      report: '보고',
+      question: '질문',
+      refusal: '거절',
+      thanks: '감사',
+      warning: '주의'
+    };
+
+    const state = {
+      mode: 'friend',
+      scenario: 'general',
+      strength: 'normal',
+      length: 'normal',
+      showAllCandidates: true,
+      results: [],
+      lastSource: '',
+      lastData: null
+    };
+
+    function updateCounters() {
+      const text = sourceInput.value;
+      charCounter.textContent = `${text.length}자`;
+      const sentences = text
+        .split(/[\.\?\!…\n]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      sentenceCounter.textContent = `${sentences.length}문장 추정`;
+    }
+
+    sourceInput.addEventListener('input', updateCounters);
+    updateCounters();
+
+    modeTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mode-tab');
+      if (!btn) return;
+      const mode = btn.dataset.mode;
+      state.mode = mode;
+      document.querySelectorAll('.mode-tab').forEach(el => {
+        el.dataset.active = String(el === btn);
+      });
+      updateModePill();
+    });
+
+    scenarioSelect.addEventListener('change', () => {
+      state.scenario = scenarioSelect.value;
+      updateModePill();
+    });
+
+    strengthChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      const strength = chip.dataset.strength;
+      state.strength = strength;
+      strengthChips.querySelectorAll('.chip').forEach(el => {
+        el.dataset.active = String(el === chip);
+      });
+    });
+
+    lengthChips.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      const length = chip.dataset.length;
+      state.length = length;
+      lengthChips.querySelectorAll('.chip').forEach(el => {
+        el.dataset.active = String(el === chip);
+      });
+    });
+
+    const showAllCandidatesEl = document.getElementById('showAllCandidates');
+    if (showAllCandidatesEl) {
+      showAllCandidatesEl.addEventListener('change', () => {
+        state.showAllCandidates = showAllCandidatesEl.checked;
+        if (state.lastSource && state.lastData) renderResults(state.lastSource, state.lastData);
+      });
+    }
+
+    function updateModePill() {
+      currentModePill.innerHTML = `<span>${
+        state.mode === 'friend' ? '👥' : state.mode === 'child' ? '🧒' : '📚'
+      }</span><span>${MODE_LABELS[state.mode]} · ${SCENARIO_LABELS[state.scenario]}</span>`;
+    }
+
+    function sanitize(text) {
+      return text.replace(/\s+/g, ' ').trim();
+    }
+
+    function normalizeWhitespace(text) {
+      return text.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    // ---- 문맥 기반 재작성: 데이터 흐름 ----
+    // 모드별 규칙은 tone-mode-config.js (MODE_CONFIG) 참조. 없으면 아래 폴백 사용
+    const MODE_CONFIG = typeof window !== 'undefined' && window.MODE_CONFIG || {};
+    const LENGTH_MAP = typeof window !== 'undefined' && window.LENGTH_MAP || { short: 0, normal: 1, detailed: 2 };
+    function getModeConfig(mode) {
+      const c = MODE_CONFIG[mode];
+      if (c) return c;
+      return {
+        templates: { lateness_notice: [], request: [], thanks: [], apology: [], warning: [], complaint: [] },
+        endings: {},
+        easyWord: {},
+        avoid: [],
+        prefer: []
+      };
+    }
+
+    function softenAggression(text) {
+      const rules = [
+        { from: /죽여버릴/g, to: '진짜 화낼 거야' },
+        { from: /개같이|좆같이|씨발|시발|개새끼|지랄/g, to: '너무 심하게' },
+        { from: /때려버릴/g, to: '심하게 혼낼' },
+        { from: /싫어죽겠/g, to: '정말 많이 불편하' },
+      ];
+      let out = text;
+      for (const r of rules) {
+        out = out.replace(r.from, r.to);
+      }
+      return out;
+    }
+
+    // 의도 분류 상수: 확신 임계값, UI 표시용 라벨
+    const CONFIDENCE_THRESHOLD = 0.5;
+    const INTENT_LABELS = {
+      general: '일반 대화',
+      request: '부탁',
+      question: '질문',
+      apology: '사과',
+      report: '보고',
+      thanks: '감사',
+      warning: '경고',
+      refusal: '거절',
+      confirmation_request: '확인 요청',
+      reminder: '재촉',
+      lateness_notice: '지각 알림',
+      complaint: '불만/하소연'
+    };
+
+    /**
+     * 규칙 기반 의도 분류. 점수(0~1)가 높은 의도 반환. 확신 낮으면 scenarioHint 활용.
+     * @returns { { intent: string, confidence: number } }
+     */
+    function classifyIntent(text, scenarioHint) {
+      const t = text;
+      const scores = {};
+
+      function add(name, delta) {
+        scores[name] = (scores[name] || 0) + delta;
+      }
+
+      // 우선순위 반영: 먼저 매칭되는 패턴이 더 구체적
+      const hasLateness = /늦을\s*것\s*같|늦을거같|늦을\s*거\s*같|지각|수업이\s*늦게|도착이\s*늦어질|늦게\s*끝나|늦어질\s*것|늦을\s*게\s*같/.test(t);
+      const hasRequestVerb = /확인|검토|작성|정리\s*해서|제출|전달|보내\s*주|공유|참석|해\s*주세요|해주세요|부탁드립니다|가능하실까요|봐줘|알려줘|정리해서\s*보내|정리해서\s*줘/.test(t);
+      const hasConfirmOnly = /확인|검토|봐\s*줘|봐줘|체크|한번\s*봐/.test(t) && !/제출|전달|보내|작성|정리\s*해서\s*보내/.test(t);
+      const hasReminder = /빨리|급해|급한|마감|다시\s*한번|재차|당장|ASAP|asap|서둘러/.test(t);
+
+      if (hasLateness && !hasRequestVerb) add('lateness_notice', 0.95);
+      if (hasHarshOrAngryTone(t)) add('complaint', 0.85);
+      if (/고마워|감사|덕분|고마/.test(t)) add('thanks', 0.85);
+      if (/미안|죄송|실수|잘못/.test(t)) add('apology', 0.85);
+      if (hasReminder && (hasRequestVerb || /부탁|해줘|해\s*주세요/.test(t))) add('reminder', 0.75);
+      if (hasConfirmOnly && (hasRequestVerb || /부탁|해줘|해\s*주세요/.test(t))) add('confirmation_request', 0.7);
+      if (hasRequestVerb || /부탁|해줘|해 주세요/.test(t)) add('request', 0.75);
+      if (/될까|인가요|\?|묻고자|알려\s*주실래|어떻게\s*되나요/.test(t)) add('question', 0.7);
+      if (/보고|말씀드립니다|진행한\s*내용|정리해서\s*보내|정리해서\s*줘/.test(t) && !hasRequestVerb) add('report', 0.7);
+      if (/위험|조심|다칠\s*수|주의|유의/.test(t)) add('warning', 0.75);
+      if (/어려울 것 같아|힘들 것 같아|곤란|어렵습니다|양해\s*부탁/.test(t)) add('refusal', 0.75);
+      add('general', 0.2);
+
+      let best = { intent: 'general', score: 0 };
+      for (const [intent, score] of Object.entries(scores)) {
+        if (score > best.score) best = { intent, score: Math.min(1, score) };
+      }
+
+      let confidence = best.score;
+      let intent = best.intent;
+
+      // 확신 낮을 때: UI 상황 힌트가 있으면 그걸 우선 사용 (일반 대화 제외)
+      if (confidence < CONFIDENCE_THRESHOLD && scenarioHint && scenarioHint !== 'general') {
+        const hintMap = {
+          request: 'request', confirmation_request: 'confirmation_request', reminder: 'reminder',
+          apology: 'apology', report: 'report', question: 'question',
+          refusal: 'refusal', thanks: 'thanks', warning: 'warning'
+        };
+        if (hintMap[scenarioHint]) {
+          intent = hintMap[scenarioHint];
+          confidence = CONFIDENCE_THRESHOLD;
+        }
+      }
+
+      return { intent, confidence };
+    }
+
+    /** 기존 시나리오+텍스트 기반 의도 (하위 호환용). 분류 결과의 intent만 반환 */
+    function intentFromScenarioAndText(scenario, text) {
+      const { intent } = classifyIntent(text, scenario);
+      return intent;
+    }
+
+    function parseMessage(text, scenarioHint) {
+      const t = normalizeWhitespace(text);
+      const { intent, confidence } = classifyIntent(t, scenarioHint);
+      const meaning = extractMeaning(t, intent);
+      const nuance = extractNuance(t);
+      const slots = extractSlots(t, intent);
+      return { meaning, intent, confidence, nuance, slots, raw: t };
+    }
+
+    function extractMeaning(text, intent) {
+      const summary = text.slice(0, 80).replace(/\s+/g, ' ');
+      let topic = '', action = '', time = '', reason = '';
+      if (intent === 'lateness_notice') {
+        const m = text.match(/(?:수업|회의|미팅|약속|일정|강의)(?:이|가)?\s*(?:늦게\s*끝나|때문에|있어서|밖에)\s*(?:서)?/);
+        reason = m ? m[0] : (/회의|미팅/.test(text) ? '회의 때문에' : /수업|강의/.test(text) ? '수업이 늦게 끝나서' : '일정이 밀려서');
+      }
+      if (intent === 'request' || intent === 'confirmation_request' || intent === 'reminder') {
+        const timeM = text.match(/(?:오늘\s*안에|오늘\s*중으로|가능하시면|가능하면|빨리|내일\s*까지)[^\s]*/);
+        time = timeM ? timeM[0] : '';
+        const actM = text.match(/(?:자료\s*정리|정리\s*해서\s*보내|확인|검토|전달|제출|알려)(?:해\s*주세요|해\s*줘|해주세요|해\s*주시면)?/);
+        action = actM ? actM[0].replace(/\s*(해\s*주세요|해\s*줘|해주세요)$/, '').trim() : text.replace(/\s*해\s*주세요.*$/, '').trim();
+      }
+      if (intent === 'thanks') {
+        const m = text.match(/(?:도와|검토|확인|알려|배려|협조)(?:주셔서|해\s*줘서|해줘서)?/);
+        topic = m ? m[0] : '도움';
+      }
+      if (intent === 'apology') {
+        const m = text.match(/(?:늦어서|실수해서|잘못\s*해서|빠뜨려서)/);
+        reason = m ? m[0] : '';
+      }
+      if (intent === 'complaint' || intent === 'general') {
+        if (/과제|숙제|레포트/.test(text)) topic = '과제';
+        else if (/수업|강의/.test(text)) topic = '수업';
+        else if (/일정|기한|마감/.test(text)) topic = '일정';
+      }
+      return { summary, topic, action, time, reason };
+    }
+
+    // 뉘앙스 라벨 (재작성 시 참고)
+    const NUANCE_LABELS = {
+      urgent: '급함',
+      friendly: '친근함',
+      sorry: '미안함',
+      frustrated: '답답함',
+      cautionary: '조심시키는 느낌',
+      polite: '정중함',
+      neutral: '중립'
+    };
+
+    /**
+     * 입력 문장에서 감정·뉘앙스 추출. 재작성 단계에서 말투·어휘 조절에 사용.
+     * @returns {string[]} 뉘앙스 태그 배열 (급함, 친근함, 미안함, 답답함, 조심시키는, 정중함 등)
+     */
+    function extractNuance(text) {
+      const out = [];
+      if (/빨리|급해|급한|당장|ASAP|asap|서둘러|마감|촉박/.test(text)) out.push('urgent');
+      if (/미안|죄송|미안해|실수|잘못\s*해서/.test(text)) out.push('sorry');
+      if (/고마워|감사|고마|덕분|도와\s*줘서|해\s*줘서/.test(text)) out.push('friendly');
+      if (/화나|짜증|답답|어떻게\s*하냐|너\s*것만|힘들어|지쳐/.test(text)) out.push('frustrated');
+      if (/조심|위험|다칠|주의|유의\s*부탁/.test(text)) out.push('cautionary');
+      if (/주시면|감사드립니다|부탁드립니다|해\s*주세요|해주세요|습니다|해요\b|드립니다/.test(text)) out.push('polite');
+      if (out.length === 0) out.push('neutral');
+      return out;
+    }
+
+    function hasNuance(parsed, tag) {
+      const n = parsed.nuance || [];
+      return Array.isArray(n) && n.includes(tag);
+    }
+
+    function extractSlots(text, intent) {
+      const slots = {};
+      if (intent === 'lateness_notice') {
+        if (/회의|미팅|약속/.test(text)) slots.reason = '회의(일정)';
+        else if (/수업|강의/.test(text)) slots.reason = '수업';
+        else slots.reason = '일정';
+      }
+      if (intent === 'request' || intent === 'confirmation_request' || intent === 'reminder') {
+        const m = text.match(/(?:오늘\s*안에|오늘\s*중|가능하시면|빨리)/);
+        slots.deadline = m ? m[0] : '';
+        const a = text.match(/(?:자료\s*정리\s*해서\s*보내|정리해서\s*보내|확인|검토|전달|제출|알려)/);
+        slots.action = a ? a[0] : text.replace(/\s*해\s*주세요.*$/, '').trim();
+      }
+      if (intent === 'thanks') {
+        const m = text.match(/(?:도와|검토|확인|배려|협조)(?:주셔서|해\s*줘서)?/);
+        slots.target = m ? m[0] : '도움';
+      }
+      if (intent === 'apology') {
+        const m = text.match(/(?:늦어서|실수해서|잘못\s*해서)/);
+        slots.reason = m ? m[0] : '';
+      }
+      return slots;
+    }
+
+    function splitSentences(text) {
+      const raw = text.split(/(?<=[\.!\?…]|다|요|\.)\s+|\n+/);
+      return raw.map(s => s.trim()).filter(Boolean);
+    }
+
+    function joinSentences(sentences) {
+      return sentences.join(' ');
+    }
+
+    function friendToneTransform(text, options) {
+      let clean = normalizeWhitespace(text);
+      clean = softenAggression(clean);
+      const intent = intentFromScenarioAndText(options.scenario, clean);
+      const cfg = getModeConfig('friend');
+      const tpl = cfg.templates || {};
+      if (intent === 'lateness_notice') {
+        const picks = tpl.lateness_notice || tpl.late || [];
+        if (/회의|미팅|약속/.test(clean)) return options.length === 'short' ? (tpl.lateness_meeting && tpl.lateness_meeting[0]) || '오늘 회의 있어서 좀 늦을 듯' : (tpl.lateness_meeting && tpl.lateness_meeting[1]) || '오늘 회의 때문에 좀 늦을 거 같아';
+        return options.length === 'short' ? (picks[0] || '나 오늘 좀 늦을 듯') : (picks[1] || picks[0] || '오늘 좀 늦을 거 같아');
+      }
+      if (intent === 'thanks') return (tpl.thanks && tpl.thanks[options.length === 'short' ? 0 : 1]) || '고마워';
+      if (intent === 'apology') return options.length === 'short' ? (tpl.apology && tpl.apology[0]) || '미안해' : (tpl.apology && tpl.apology[2]) || '내가 잘못했어';
+      const sentences = splitSentences(clean);
+      const mapped = sentences.map(s => {
+        let out = s;
+        out = out
+          .replace(/입니다\b/g, '야')
+          .replace(/합니다\b/g, '해')
+          .replace(/해요\b/g, '해')
+          .replace(/했어요\b/g, '했어')
+          .replace(/할게요\b/g, '할게')
+          .replace(/될게요\b/g, '될게')
+          .replace(/해 주세요/g, '해줘')
+          .replace(/해주세요/g, '해줘')
+          .replace(/해 주시겠어요\?/g, '해줄래?')
+          .replace(/네요\b/g, '네')
+          .replace(/죠\b/g, '지');
+        out = out.replace(/저는/g, '나는').replace(/제가/g, '내가').replace(/당신/g, '너');
+        if (options.scenario === 'request' && !/해줘|해줄래|해 줄 수 있어/.test(out)) {
+          if (options.length === 'short') out = out.replace(/해\s*$/, '해줘').replace(/다\s*$/, '해줘');
+          else out = out.replace(/해\s*$/, '해줄 수 있어?').replace(/다\s*$/, '해줄 수 있어?');
+        }
+        if (!/[다요해야]\s*$/.test(out) && !/[.!?]\s*$/.test(out)) {
+          out = out.replace(/요\s*$/, '');
+          if (/것 같습니다|것 같아요/.test(out)) out = out.replace(/것 같습니다|것 같아요/, '것 같아');
+          else if (/겠습니다|겠어요/.test(out)) out = out.replace(/겠습니다|겠어요/, '을 거야');
+          else if (/습니다|해요/.test(out)) out = out.replace(/습니다|해요/, '어');
+          else out = out + (out.length < 8 ? '야' : '해');
+        }
+        if (options.strength === 'high') out = out.replace(/해\s*$/, '해라').replace(/것 같아\s*$/, '거야');
+        return out;
+      });
+      return joinSentences(mapped);
+    }
+
+    function childToneTransform(text, options) {
+      let clean = normalizeWhitespace(text);
+      clean = softenAggression(clean);
+      const cfg = getModeConfig('child');
+      const easy = cfg.easyWord || {};
+      for (const k of Object.keys(easy)) clean = clean.replace(new RegExp(k, 'g'), easy[k]);
+      const intent = intentFromScenarioAndText(options.scenario, clean);
+      const bank = cfg.templates?.warning || [];
+      if (intent === 'warning' && bank.length) {
+        if (options.length === 'short') return bank[0];
+        if (options.length === 'detailed') return bank[2] || bank[1];
+        return bank[1] || bank[0];
+      }
+      const baseSentences = splitSentences(clean);
+      const expanded = [];
+      for (const s of baseSentences) {
+        let line = s.replace(/지금은\s+/g, '지금 ').replace(/그래서\s+/g, '');
+        if (/다칠|조심|위험/.test(line)) {
+          expanded.push(line + (line.endsWith('.') ? '' : '.'));
+          if (options.length !== 'short') {
+            expanded.push('다치면 아프니까 조심해야 해.');
+            if (options.length === 'detailed') expanded.push('여기 있자.');
+          }
+        } else {
+          line = line.replace(/합니다/g, '해').replace(/습니다/g, '어').replace(/해요/g, '해').replace(/요\s*$/, '');
+          if (line.length > 20 && options.length === 'detailed') {
+            expanded.push(line.slice(0, 15) + '...');
+            expanded.push(line.slice(15));
+          } else expanded.push(line);
+        }
+      }
+      return expanded.join(' ');
+    }
+
+    function hasRequestVerbInText(t) {
+      return /확인|검토|작성|정리\s*해서|제출|전달|보내\s*주|공유|참석|해\s*주세요|해주세요|부탁드립니다|가능하실까요|봐줘|알려줘|정리해서\s*보내|정리해서\s*줘/.test(t);
+    }
+
+    function hasHarshOrAngryTone(t) {
+      const harsh = (
+        /야\s*이|이\s*녀석|너밖에\s*모르|너\s*것만|듣냐|하냐|어떻게\s*하냐|뭐\s*하냐|왜\s*그래\s*냐/.test(t) ||
+        /씨발|시발|지랄|미친|미쳤|빡치|열받|화나|짜증/.test(t) ||
+        /너\s+한테|니가|네가\s+뭔데|감히|대가리|꼴에/.test(t) ||
+        (/\s*냐\s*$|\s*냐\?|니\?$/.test(t) && /나\s+|내가|너\s|니\s/.test(t))
+      );
+      return harsh;
+    }
+
+    function politeRephraseForSenior(text, options) {
+      const t = text.replace(/\s+/g, ' ');
+      const len = options.length;
+      if (/과제|과제량|숙제|레포트/.test(t) && /많|어떻게\s*하|다\s*하|부담|힘들/.test(t)) {
+        if (len === 'short') return '과제가 너무 많습니다.';
+        if (len === 'detailed') return '다른 수업도 있어 과제가 많아 부담이 됩니다. 양해 부탁드립니다.';
+        return '과제가 너무 많아 다소 부담이 됩니다.';
+      }
+      if (/수업|강의|수업량/.test(t) && /많|어떻게\s*하|다\s*하|듣냐|너것만/.test(t)) {
+        if (len === 'short') return '수업이 너무 많아 부담됩니다.';
+        if (len === 'detailed') return '다른 수업도 많아 일정이 촉박합니다. 말씀만 드립니다.';
+        return '수업이 많아 과제 처리에 어려움이 있습니다.';
+      }
+      if (/일정|바쁘|촉박|미뤄|연기/.test(t)) {
+        if (len === 'short') return '일정이 촉박합니다.';
+        return '일정이 다소 촉박해 어려움이 있습니다.';
+      }
+      if (/기한|마감|데드라인/.test(t) && /많|짧|촉박/.test(t)) {
+        return '제출 기한이 촉박해 부담이 됩니다.';
+      }
+      if (/불공평|불합리|말이\s*안\s*되/.test(t)) {
+        if (len === 'short') return '말씀드리고 싶은 사항이 있습니다.';
+        return '말씀드리고 싶은 부분이 있어 말씀드립니다.';
+      }
+      if (len === 'short') return '말씀드리고 싶은 사항이 있습니다.';
+      return '사정을 말씀드리고자 합니다.';
+    }
+
+    function toSeniorPolite(phrase) {
+      let s = phrase.replace(/^나\s+/, '').replace(/^저\s+/, '').trim();
+      if (/니다\.?$|해요\.?$|습니다\.?$/.test(s)) return (s.replace(/\.$/, '') + '.').trim();
+      if (/거같아$|거 같아$/.test(s)) return s.replace(/거같아$|거 같아$/, '것 같습니다.');
+      if (/래$/.test(s)) return s.replace(/래$/, '겠습니다.');
+      if (/해$/.test(s)) return s.replace(/해$/, '하겠습니다.');
+      if (/바빠$|바쁘다$/.test(s)) return s.replace(/바빠$|바쁘다$/, '바쁩니다.');
+      if (/있어$/.test(s)) return s.replace(/있어$/, '있습니다.');
+      if (/돼$/.test(s)) return s.replace(/돼$/, '됩니다.');
+      if (/야$|다$/.test(s)) return s.replace(/야$|다$/, '습니다.');
+      if (/네$/.test(s)) return s.replace(/네$/, '습니다.');
+      if (/지$/.test(s)) return s.replace(/지$/, '죠.');
+      return s ? s + ' 말씀드립니다.' : '말씀드립니다.';
+    }
+
+    function seniorToneTransform(text, options) {
+      if (hasHarshOrAngryTone(text)) {
+        return politeRephraseForSenior(text, options);
+      }
+      let clean = normalizeWhitespace(text);
+      clean = softenAggression(clean);
+      const intent = intentFromScenarioAndText(options.scenario, clean);
+      const sentences = splitSentences(clean);
+      const core = joinSentences(sentences);
+      const shortCore = core.replace(/요\./g, '').replace(/요/g, '').replace(/해줘|해 줘|해라/g, '해');
+
+      let result;
+      const cfg = getModeConfig('senior');
+      const tpl = cfg.templates || {};
+      if (intent === 'lateness_notice') {
+        const late = tpl.lateness_short || tpl.late || [];
+        if (options.length === 'short') result = late[0] || '도착이 조금 늦을 것 같습니다.';
+        else if (options.length === 'detailed' || options.scenario === 'apology') result = (tpl.lateness_with_reason && tpl.lateness_with_reason[0]) || late[2] || '수업이 늦게 끝나 늦을 것 같습니다.' + ' 늦게 되어 죄송합니다.';
+        else result = /수업|강의/.test(clean) ? (tpl.lateness_with_reason && tpl.lateness_with_reason[0]) || late[2] || '수업이 늦게 끝나 늦을 것 같습니다.' : (late[1] || late[0] || '도착이 다소 늦어질 것 같습니다.');
+      } else if ((intent === 'request' || intent === 'confirmation_request' || intent === 'reminder') && hasRequestVerbInText(clean)) {
+        const endsWithAction = /(보내|전달|확인|검토|제출|공유|작성|알려)\s*$/.test(shortCore);
+        const prefix = intent === 'reminder' ? '가능하시다면 빠르게 ' : '';
+        const req = endsWithAction ? `${prefix}${shortCore} 주시면 감사드리겠습니다.` : `${prefix}${shortCore} 해 주시면 감사드리겠습니다.`;
+        if (options.length === 'short') {
+          result = intent === 'confirmation_request'
+            ? (endsWithAction ? `${shortCore} 확인 부탁드립니다.` : `${shortCore} 확인해 주시면 감사하겠습니다.`)
+            : (endsWithAction ? `${shortCore} 주시면 감사하겠습니다.` : `${shortCore} 해 주시면 감사하겠습니다.`);
+        } else if (options.length === 'detailed') {
+          result = intent === 'reminder'
+            ? (endsWithAction ? `가능하시다면 빠르게 ${shortCore} 주시면 감사드리겠습니다.` : `가능하시다면 빠르게 ${shortCore} 해 주시면 감사드리겠습니다.`)
+            : (endsWithAction ? `가능하시다면 ${shortCore} 주시면 감사드리겠습니다.` : `가능하시다면 ${shortCore} 해 주시면 감사드리겠습니다.`);
+        } else {
+          result = intent === 'confirmation_request' && /확인|검토|봐\s*줘|봐줘/.test(shortCore)
+            ? `${shortCore} 확인 부탁드립니다.`
+            : req;
+        }
+      } else if (intent === 'apology') {
+        const hasApologyWord = /미안|죄송|실수/.test(clean);
+        const ap = tpl.apology || [];
+        if (options.length === 'short') result = ap[0] || '죄송합니다.';
+        else if (options.length === 'detailed') result = (ap[1] || '불편을 드려 죄송합니다.') + ' ' + (ap[2] || '앞으로 주의하겠습니다.');
+        else result = hasApologyWord ? toSeniorPolite(shortCore) : (shortCore.length > 8 ? '해당 사항에 대해 죄송합니다.' : '죄송합니다.');
+        if (result && !/습니다\.|합니다\.|죄송|사과|주의/.test(result)) result = (result.replace(/\.$/, '') + ' 죄송합니다.').trim();
+      } else if (intent === 'report') {
+        const rep = tpl.report || [];
+        if (options.length === 'short') result = rep[0] || '진행한 내용 말씀드립니다.';
+        else result = shortCore.length > 15 ? `요청 주신 내용대로 진행했습니다. ${rep[1] || rep[0] || '말씀드립니다.'}` : (rep[2] || rep[0] || '보고드립니다.');
+      } else if (intent === 'thanks') {
+        const thanksArr = tpl.thanks || [];
+        result = options.length === 'short' ? (thanksArr[1] || '도움 주셔서 감사합니다.') : (thanksArr[0] || '도움 주셔서 감사드립니다.');
+      } else if (intent === 'warning') {
+        const warnArr = tpl.warning || [];
+        result = shortCore.length > 15 ? (warnArr[1] || '그 부분만 주의해 주시면 됩니다.') : (warnArr[0] || '해당 부분 유의 부탁드립니다.');
+      } else if (intent === 'question') {
+        const qCore = shortCore.replace(/\?$/, '').trim();
+        result = qCore.length > 10 ? `${qCore}에 대해 여쭤보고 싶습니다. 가능하시면 의견 주시면 감사드리겠습니다.` : `${qCore} 관련하여 여쭤보고자 합니다. 가능하실 때 의견 주시면 감사하겠습니다.`;
+      } else if (intent === 'confirmation_request' || intent === 'reminder') {
+        result = intent === 'reminder'
+          ? `가능하시다면 빠르게 ${shortCore} 해 주시면 감사드리겠습니다.`
+          : `${shortCore} 확인 부탁드립니다.`;
+      } else if (intent === 'refusal') {
+        result = `요청 주신 사항은 현재 상황상 ${shortCore} 어려울 것 같습니다. 양해 부탁드립니다.`;
+      } else {
+        result = toSeniorPolite(shortCore);
+      }
+
+      return result;
+    }
+
+    function rewriteByMode(parsed, mode, options) {
+      const opts = { ...options, scenario: parsed.intent, nuance: parsed.nuance || [] };
+      if (mode === 'friend') return rewriteForFriend(parsed, opts);
+      if (mode === 'child') return rewriteForChild(parsed, opts);
+      return rewriteForSenior(parsed, opts);
+    }
+
+    function ensureThreeCandidates(parsed, mode, options) {
+      const arr = rewriteByMode(parsed, mode, options);
+      const out = [];
+      const seen = new Set();
+      for (const s of arr) {
+        const t = String(s).trim();
+        if (t && !seen.has(t)) { seen.add(t); out.push(t); }
+      }
+      const opts = { ...options, scenario: parsed.intent, nuance: parsed.nuance || [] };
+      const lenOpts = ['short', 'normal', 'detailed'];
+      let attempts = 0;
+      const maxAttempts = 6;
+      while (out.length < 3 && attempts < maxAttempts) {
+        attempts++;
+        const tryLen = lenOpts[(out.length + attempts) % 3];
+        const extraOpts = { ...opts, length: tryLen };
+        let variant = '';
+        if (mode === 'friend') variant = friendToneTransform(parsed.raw, extraOpts);
+        else if (mode === 'child') variant = childToneTransform(parsed.raw, extraOpts);
+        else variant = seniorToneTransform(parsed.raw, extraOpts);
+        variant = String(variant).trim();
+        if (variant && !seen.has(variant)) { seen.add(variant); out.push(variant); }
+      }
+      while (out.length < 3 && out.length > 0) out.push(out[out.length - 1]);
+      return out.slice(0, 3);
+    }
+
+    function scoreCandidate(text, parsed, mode, options) {
+      const cfg = getModeConfig(mode);
+      const m = parsed.meaning || {};
+      const slots = parsed.slots || {};
+      let meaningScore = 100;
+      const keyTerms = [m.topic, m.action, m.reason, m.time, slots.reason, slots.action, slots.target, slots.deadline].filter(Boolean);
+      if (keyTerms.length) {
+        const found = keyTerms.filter(term => text.indexOf(term) >= 0).length;
+        meaningScore = Math.round((found / keyTerms.length) * 100);
+      }
+      let targetScore = 100;
+      const avoid = cfg.avoid || [];
+      const prefer = cfg.prefer || [];
+      for (const a of avoid) if (text.indexOf(a) >= 0) targetScore -= 15;
+      let preferCount = 0;
+      for (const p of prefer) if (text.indexOf(p.replace(/^~/, '')) >= 0 || (p.startsWith('~') && /해|어|야|습니다|해요/.test(text))) preferCount++;
+      if (prefer.length) targetScore = Math.min(100, targetScore + Math.round((preferCount / Math.max(1, prefer.length)) * 20));
+      targetScore = Math.max(0, targetScore);
+      let naturalScore = 100;
+      if (text.length < 3) naturalScore -= 30;
+      if (text.length > 200) naturalScore -= 20;
+      if (/감사드립니다\.\s*부탁드립니다|부탁드립니다\.\s*감사드립니다/.test(text)) naturalScore -= 25;
+      if (/하여\s*주시기\s*바랍니다|한\s*바\s*있습니다/.test(text)) naturalScore -= 20;
+      naturalScore = Math.max(0, naturalScore);
+      const total = Math.round(meaningScore * 0.4 + targetScore * 0.35 + naturalScore * 0.25);
+      const reasons = [];
+      if (meaningScore >= 80) reasons.push('원문 의미가 잘 유지됨');
+      else if (meaningScore < 60) reasons.push('의미가 일부 누락될 수 있음');
+      if (targetScore >= 80) reasons.push('선택한 대상에 맞는 말투');
+      else if (targetScore < 70) reasons.push('말투가 대상과 다소 어긋날 수 있음');
+      if (naturalScore >= 85) reasons.push('자연스러운 문장');
+      else if (naturalScore < 70) reasons.push('어색한 표현이 있을 수 있음');
+      return {
+        total,
+        criteria: { meaningPreservation: meaningScore, targetMatch: targetScore, naturalness: naturalScore },
+        reasons: reasons.length ? reasons : ['전반적으로 무난한 문장']
+      };
+    }
+
+    function selectBest(candidates, parsed, mode, options) {
+      if (!candidates.length) return { bestIndex: 0, evaluations: [] };
+      const evaluations = candidates.map(txt => scoreCandidate(txt, parsed, mode, options));
+      let bestIdx = 0;
+      for (let i = 1; i < evaluations.length; i++) {
+        if (evaluations[i].total > evaluations[bestIdx].total) bestIdx = i;
+      }
+      return { bestIndex: bestIdx, evaluations };
+    }
+
+    /** 자연스러움 점검: 기계적 표현·반복 등 간단 규칙 적용 */
+    function runReview(text, mode) {
+      const issues = [];
+      if (/감사드립니다\.\s*부탁드립니다|부탁드립니다\.\s*감사드립니다/.test(text)) issues.push({ type: 'repetitive', message: '감사와 부탁이 함께 반복됨' });
+      if (/하여\s*주시기\s*바랍니다/.test(text)) issues.push({ type: 'written', message: '문어체 표현 사용' });
+      if (/한\s*바\s*있습니다/.test(text)) issues.push({ type: 'translation', message: '번역투 표현' });
+      if (mode === 'friend' && /습니다|해주세요|감사합니다|부탁드립니다/.test(text)) issues.push({ type: 'honorific_leftover', message: '친구 모드에 존댓말 잔재' });
+      if (mode === 'child' && /위험|제출|검토|유의\s*부탁|해당\s*부분/.test(text)) issues.push({ type: 'hard_word', message: '어린이에게 어려운 단어' });
+      if (mode === 'senior' && /해\s*$|야\s*$|거든|해줘/.test(text)) issues.push({ type: 'casual_leftover', message: '상대 모드에 반말 잔재' });
+      return { issues, passed: issues.length === 0 };
+    }
+
+    function rewriteForFriend(parsed, options) {
+      const cfg = getModeConfig('friend');
+      const { intent, meaning, slots } = parsed;
+      const len = options.length;
+      const idx = LENGTH_MAP[len] != null ? LENGTH_MAP[len] : 1;
+      const out = [];
+      if (intent === 'lateness_notice') {
+        const tpl = cfg.templates;
+        const r = slots.reason || meaning.reason;
+        let line;
+        if (r && (r.includes('회의') || r.includes('미팅'))) {
+          const arr = tpl.lateness_meeting || tpl.lateness_notice || [];
+          line = len === 'short' ? (arr[0] || '오늘 회의 있어서 좀 늦을 듯') : (arr[1] || arr[0] || '오늘 회의 때문에 좀 늦을 거 같아');
+        } else {
+          const arr = tpl.lateness_notice || [];
+          line = len === 'short' ? (arr[0] || '나 오늘 좀 늦을 듯') : (arr[1] || arr[0] || '오늘 좀 늦을 거 같아');
+        }
+        out.push(line);
+        if (hasNuance(parsed, 'sorry')) out.push('좀 미안해');
+      } else if (intent === 'thanks') {
+        const tplThanks = cfg.templates.thanks || [];
+        const firstLine = slots.target ? slots.target + ' ' + (tplThanks[0] || '고마워') : (tplThanks[len === 'short' ? 0 : 1] || '고마워');
+        out.push(firstLine);
+        if (len !== 'short') out.push(tplThanks[3] || tplThanks[4] || '진짜 도움 됐어');
+      } else if (intent === 'apology') {
+        const e = cfg.endings?.apology || '미안해';
+        out.push(meaning.reason ? meaning.reason + ' ' + e : e);
+        if (len === 'detailed' || hasNuance(parsed, 'sorry')) out[0] = (cfg.templates.apology && cfg.templates.apology[2]) || '내가 잘못했어. ' + out[0];
+      } else if (intent === 'request' || intent === 'confirmation_request' || intent === 'reminder') {
+        const a = (slots.action || meaning.action || meaning.summary).replace(/\s*해\s*주세요.*$/, '').trim();
+        if (a) {
+          const verbEnd = /(보내|전달|확인|검토|제출|알려)\s*$/.test(a);
+          const reqShort = verbEnd ? a + '줘' : a + ' ' + (cfg.endings?.request || '해줘');
+          const reqLong = verbEnd ? a + '줄 수 있어?' : a + ' ' + (cfg.endings?.requestSoft || '해줄 수 있어?');
+          if (hasNuance(parsed, 'urgent')) out.push('빨리 ' + reqShort);
+          out.push(len === 'short' ? reqShort : reqLong);
+          if (len === 'detailed') out.push(intent === 'reminder' || hasNuance(parsed, 'urgent') ? '빨리 해줘' : '시간 되면 ' + reqShort);
+        }
+      } else if (intent === 'complaint') {
+        const arr = cfg.templates.complaint || [];
+        if (hasNuance(parsed, 'frustrated')) {
+          if (meaning.topic === '과제') out.push('과제 진짜 많아. 힘들어');
+          else if (meaning.topic === '수업') out.push('수업 많아서 너무 힘들어');
+          else out.push('진짜 힘들다');
+        } else {
+          if (meaning.topic === '과제') out.push(arr[0] || '과제가 진짜 많다');
+          else if (meaning.topic === '수업') out.push(arr[1] || '수업이 많아서 힘들어');
+          else out.push(arr[2] || '좀 힘들다');
+        }
+      }
+      if (out.length) return out;
+      return [friendToneTransform(parsed.raw, options)];
+    }
+
+    function rewriteForChild(parsed, options) {
+      const cfg = getModeConfig('child');
+      const easyWord = cfg.easyWord || {};
+      let raw = parsed.raw;
+      for (const k of Object.keys(easyWord)) raw = raw.replace(new RegExp(k, 'g'), easyWord[k]);
+      const { intent, meaning } = parsed;
+      const len = options.length;
+      const idx = LENGTH_MAP[len] != null ? LENGTH_MAP[len] : 1;
+      const out = [];
+      if (intent === 'warning') {
+        const arr = cfg.templates.warning || [];
+        out.push(arr[idx] || arr[0] || '거기는 지금 위험해. 가면 안 돼.');
+        if (len !== 'short' || hasNuance(parsed, 'cautionary')) out.push(cfg.endings?.warning || '다치면 아프니까 조심해야 해.');
+        if (len === 'detailed') out.push(cfg.endings?.warningDetail || '여기 있자.');
+      } else if (intent === 'lateness_notice') {
+        const arr = cfg.templates.lateness_notice || [];
+        out.push(arr[0] || '나 좀 늦을 것 같아.');
+        if (hasNuance(parsed, 'sorry')) out.push('미안해.');
+      } else if (intent === 'request' || intent === 'confirmation_request' || intent === 'reminder') {
+        const a = (meaning.action || meaning.summary).replace(/해\s*주세요|해\s*줘/g, '해 줄 수 있어');
+        const arr = cfg.templates.request || [];
+        const base = a ? a + ' 해 주면 좋겠어.' : (arr[0] || '그거 해 주면 좋겠어.');
+        if (hasNuance(parsed, 'urgent')) out.push('빨리 ' + (a || '그거') + ' 해 주면 좋겠어.');
+        out.push(base);
+      } else if (intent === 'thanks' || intent === 'apology') {
+        const arr = intent === 'thanks' ? (cfg.templates.thanks || []) : (cfg.templates.apology || []);
+        if (intent === 'thanks' && hasNuance(parsed, 'friendly')) out.push('고마워. 다음에 또 도와줘.');
+        out.push(arr[0] || (intent === 'thanks' ? '고마워.' : '미안해.'));
+        if (intent === 'apology' && hasNuance(parsed, 'sorry')) out.push('다음엔 조심할게.');
+      }
+      if (out.length) return out;
+      return [childToneTransform(parsed.raw, options)];
+    }
+
+    function rewriteForSenior(parsed, options) {
+      const cfg = getModeConfig('senior');
+      const { intent, meaning, slots } = parsed;
+      const len = options.length;
+      const idx = LENGTH_MAP[len] != null ? LENGTH_MAP[len] : 1;
+      const out = [];
+      if (intent === 'complaint') {
+        return [politeRephraseForSenior(parsed.raw, options)];
+      }
+      if (intent === 'lateness_notice') {
+        const tpl = cfg.templates;
+        const r = slots.reason || meaning.reason;
+        if (len === 'short') out.push(cfg.endings?.late || tpl.lateness_short?.[0] || '도착이 조금 늦을 것 같습니다.');
+        else {
+          const withReason = r === '수업' || (r && /수업|강의/.test(r));
+          out.push(withReason ? (tpl.lateness_with_reason?.[0] || '수업이 늦게 끝나 도착이 늦어질 것 같습니다.') : (tpl.lateness_short?.[0] || '일정이 늦어져서 연락드립니다.'));
+          if (len === 'detailed' || options.scenario === 'apology' || hasNuance(parsed, 'sorry')) out[0] += (cfg.endings?.lateApology || ' 늦게 되어 죄송합니다.');
+        }
+      } else if (intent === 'request' || intent === 'confirmation_request' || intent === 'reminder') {
+        const deadline = slots.deadline || meaning.time;
+        const action = slots.action || meaning.action;
+        const end = intent === 'confirmation_request' && /확인|검토/.test((action || '').replace(/\s*해\s*주세요.*$/, ''))
+          ? ' 확인 부탁드립니다.'
+          : (cfg.endings?.request || ' 주시면 감사드리겠습니다.');
+        const prefix = (intent === 'reminder' || hasNuance(parsed, 'urgent')) ? '가능하시다면 빠르게 ' : '';
+        if (action) {
+          const base = action.replace(/\s*해\s*주세요.*$/, '').trim();
+          const suffix = /(보내|전달|확인|검토|제출|공유|알려)\s*$/.test(base) ? base + end : base + ' 해 주시면 감사드리겠습니다.';
+          out.push(deadline ? `${deadline} ${prefix}${suffix}` : prefix + suffix);
+          if (len === 'detailed') out.push((cfg.endings?.requestOptional || '가능하시다면') + (intent === 'reminder' || hasNuance(parsed, 'urgent') ? ' 빠르게 ' : ' ') + suffix);
+        }
+      } else if (intent === 'apology') {
+        const arr = cfg.templates.apology || [];
+        const apologyLine = meaning.reason ? meaning.reason + ' ' + (arr[0] || '죄송합니다.') : (hasNuance(parsed, 'sorry') ? '대단히 ' : '') + (arr[0] || '죄송합니다.');
+        out.push(apologyLine);
+        if (len === 'detailed') out[0] += ' ' + (arr[2] || '앞으로 주의하겠습니다.');
+      } else if (intent === 'thanks') {
+        const arr = cfg.templates.thanks || [];
+        const idx = len === 'short' ? 1 : (len === 'detailed' ? 2 : 0);
+        const thanksLine = slots.target ? slots.target + ' ' + (cfg.endings?.thanks || '감사드립니다.') : (arr[idx] || arr[0] || '도움 주셔서 감사드립니다.');
+        if (hasNuance(parsed, 'friendly') && len === 'detailed') out.push('진심으로 감사드립니다.');
+        out.push(thanksLine);
+      } else if (intent === 'report') {
+        const arr = cfg.templates.report || [];
+        out.push(len === 'short' ? (arr[0] || '진행한 내용 말씀드립니다.') : '요청 주신 내용대로 진행했습니다. ' + (cfg.endings?.report || arr[0] || '말씀드립니다.'));
+      } else if (intent === 'warning') {
+        const warnTpl = cfg.templates.warning || [];
+        const warningLine = hasNuance(parsed, 'cautionary') ? (warnTpl[1] || '그 부분만 주의해 주시면 됩니다.') : (warnTpl[0] || '해당 부분 유의 부탁드립니다.');
+        out.push(warningLine);
+      } else if (intent === 'question') {
+        out.push((meaning.summary || parsed.raw).replace(/\?$/, '') + ' 여쭤보고자 합니다.');
+      } else if (intent === 'refusal') {
+        out.push(cfg.templates.refusal?.[0] || '현재 상황상 어려울 것 같습니다. 양해 부탁드립니다.');
+      }
+      if (out.length) return out;
+      return [seniorToneTransform(parsed.raw, options)];
+    }
+
+    function transformText(text, options) {
+      const trimmed = (text && typeof text === 'string') ? text.trim() : '';
+      if (!trimmed) return { results: [], bestEvaluation: null, review: null };
+      if (trimmed.length > MAX_INPUT_LENGTH) return { results: [], bestEvaluation: null, review: null };
+      try {
+        const parsed = parseMessage(trimmed, options.scenario);
+        const baseOptions = {
+          mode: options.mode,
+          scenario: parsed.intent,
+          strength: options.strength,
+          length: options.length
+        };
+        const candidates = ensureThreeCandidates(parsed, options.mode, baseOptions);
+        const { bestIndex: bestIdx, evaluations } = selectBest(candidates, parsed, options.mode, baseOptions);
+        const bestText = candidates[bestIdx] || candidates[0];
+        const results = candidates.map((txt, i) => ({
+          id: 'v' + (i + 1),
+          text: txt,
+          isBest: i === bestIdx
+        }));
+        const bestEvaluation = evaluations[bestIdx] || null;
+        const review = runReview(bestText, options.mode);
+        return { results, bestEvaluation, review };
+      } catch (e) {
+        if (typeof console !== 'undefined' && console.error) console.error('transformText:', e);
+        return { results: [], bestEvaluation: null, review: null };
+      }
+    }
+
+    function renderResults(source, data) {
+      let results = data && data.results ? data.results : [];
+      const bestEvaluation = data && data.bestEvaluation;
+      const review = data && data.review;
+      if (!state.showAllCandidates && results.length > 1) results = results.filter(r => r.isBest);
+      state.results = data && data.results ? data.results : [];
+      state.lastSource = source;
+      state.lastData = data;
+
+      const emptyStateEl = resultList.querySelector('.empty-state');
+      if (emptyStateEl) emptyStateEl.remove();
+      resultList.innerHTML = '';
+
+      if (!results.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = '변환 결과가 없습니다.';
+        resultList.appendChild(empty);
+        compareBox.style.display = 'none';
+        reviewPanel.style.display = 'none';
+        tweakRow.style.display = 'none';
+        return;
+      }
+
+      results.forEach((r, idx) => {
+        const card = document.createElement('article');
+        card.className = 'result-card' + (r.isBest ? ' result-card--best' : '');
+        card.dataset.id = r.id;
+
+        const top = document.createElement('div');
+        top.className = 'result-top';
+
+        const label = document.createElement('div');
+        label.className = 'result-label';
+        if (r.isBest && results.length > 1) label.textContent = '추천';
+        else if (results.length > 1) label.textContent = `대안 ${idx + 1}`;
+        else label.textContent = '변환 결과';
+
+        const btn = document.createElement('button');
+        btn.className = 'btn-ghost';
+        btn.innerHTML = '<span class="icon">📋</span><span>복사</span>';
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          navigator.clipboard.writeText(r.text).catch(() => {});
+        });
+
+        top.appendChild(label);
+        top.appendChild(btn);
+
+        const body = document.createElement('div');
+        body.className = 'result-text';
+        body.textContent = r.text;
+
+        card.appendChild(top);
+        card.appendChild(body);
+
+        if (r.isBest && bestEvaluation && bestEvaluation.reasons && bestEvaluation.reasons.length) {
+          const reasonEl = document.createElement('div');
+          reasonEl.className = 'result-reason';
+          reasonEl.textContent = '선택 이유: ' + bestEvaluation.reasons.join(', ');
+          card.appendChild(reasonEl);
+        }
+
+        card.addEventListener('click', () => {
+          compareBox.style.display = 'grid';
+          compareSource.textContent = source;
+          compareResult.textContent = r.text;
+        });
+
+        resultList.appendChild(card);
+      });
+
+      if (review) {
+        reviewPanel.style.display = 'block';
+        if (review.passed) {
+          reviewPanel.className = 'review-panel review-ok';
+          reviewPanel.innerHTML = '<span class="review-title">자연스러움 점검</span><div>이상 없음</div>';
+        } else {
+          reviewPanel.className = 'review-panel review-issues';
+          reviewPanel.innerHTML = '<span class="review-title">자연스러움 점검</span><ul>' +
+            review.issues.map(i => '<li>' + i.message + '</li>').join('') + '</ul>';
+        }
+      } else {
+        reviewPanel.style.display = 'none';
+      }
+
+      tweakRow.style.display = 'flex';
+      compareBox.style.display = 'grid';
+      compareSource.textContent = source;
+      const bestResult = (data && data.results) ? (data.results.find(r => r.isBest) || data.results[0]) : null;
+      compareResult.textContent = bestResult ? bestResult.text : (results[0] ? results[0].text : '');
+    }
+
+    function runTransformWithOptions(text, opts) {
+      const options = {
+        mode: opts.mode ?? state.mode,
+        scenario: opts.scenario ?? state.scenario,
+        strength: opts.strength ?? state.strength,
+        length: opts.length ?? state.length,
+        showAllCandidates: true
+      };
+      return transformText(text, options);
+    }
+
+    if (sampleSelect) {
+      sampleSelect.addEventListener('change', () => {
+        const v = sampleSelect.value;
+        if (v) {
+          sourceInput.value = v;
+          if (inputError) inputError.style.display = 'none';
+          updateCounters();
+        }
+        sampleSelect.value = '';
+      });
+    }
+
+    function showError(msg) {
+      if (inputError) {
+        inputError.textContent = msg;
+        inputError.style.display = 'block';
+      }
+    }
+    function clearError() {
+      if (inputError) inputError.style.display = 'none';
+    }
+
+    function setLoading(loading) {
+      transformBtn.disabled = loading;
+      transformBtn.innerHTML = loading ? '<span class="icon">⏳</span><span>변환 중...</span>' : '<span class="icon">✨</span><span>말투 변환하기</span>';
+      transformBtn.setAttribute('aria-busy', loading ? 'true' : 'false');
+      sourceInput.disabled = loading;
+      if (tweakRow) tweakRow.querySelectorAll('.tweak-btn').forEach(b => { b.disabled = loading; });
+    }
+
+    transformBtn.addEventListener('click', () => {
+      const raw = sourceInput.value;
+      const text = raw.trim();
+      if (!text) {
+        showError('문장을 입력해 주세요.');
+        sourceInput.focus();
+        return;
+      }
+      if (text.length > MAX_INPUT_LENGTH) {
+        showError(`한 번에 ${MAX_INPUT_LENGTH}자까지 입력할 수 있습니다. 문장을 나누어 입력해 주세요.`);
+        sourceInput.focus();
+        return;
+      }
+      clearError();
+      setLoading(true);
+      setTimeout(() => {
+        try {
+          const data = runTransformWithOptions(text, {});
+          if (!data || typeof data !== 'object') {
+            showError('변환 결과를 가져오지 못했습니다. 다시 시도해 주세요.');
+            renderResults(text, { results: [], bestEvaluation: null, review: null });
+          } else if (!Array.isArray(data.results) || data.results.length === 0) {
+            showError('변환할 수 있는 문장이 없습니다. 다른 문장을 입력해 보세요.');
+            renderResults(text, { results: [], bestEvaluation: null, review: null });
+          } else {
+            renderResults(text, data);
+          }
+        } catch (e) {
+          showError('변환 중 오류가 발생했습니다. 문장을 짧게 바꿔 보시거나 다시 시도해 주세요.');
+          if (typeof console !== 'undefined' && console.error) console.error(e);
+        }
+        setLoading(false);
+      }, 60);
+    });
+
+    tweakRow.querySelectorAll('.tweak-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = state.lastSource || sourceInput.value.trim();
+        if (!text) {
+          showError('먼저 문장을 입력하고 변환해 주세요.');
+          sourceInput.focus();
+          return;
+        }
+        if (text.length > MAX_INPUT_LENGTH) {
+          showError(`한 번에 ${MAX_INPUT_LENGTH}자까지 입력할 수 있습니다.`);
+          return;
+        }
+        clearError();
+        const tweak = btn.dataset.tweak;
+        let opts = {};
+        if (tweak === 'natural') opts = { length: 'detailed' };
+        else if (tweak === 'polite') opts = { strength: 'low' };
+        else if (tweak === 'simple') opts = { length: 'short' };
+        setLoading(true);
+        setTimeout(() => {
+          try {
+            const data = runTransformWithOptions(text, opts);
+            renderResults(text, data || { results: [], bestEvaluation: null, review: null });
+          } catch (e) {
+            showError('다시 변환 중 오류가 발생했습니다.');
+            if (typeof console !== 'undefined' && console.error) console.error(e);
+          }
+          setLoading(false);
+        }, 50);
+      });
+    });
+
+    copyAllBtn.addEventListener('click', () => {
+      if (!state.results.length) return;
+      const merged = state.results.map(r => r.text).join('\n\n');
+      navigator.clipboard.writeText(merged).then(() => {
+        const orig = copyAllBtn.innerHTML;
+        copyAllBtn.innerHTML = '<span class="icon">✓</span><span>복사됨</span>';
+        setTimeout(() => { copyAllBtn.innerHTML = orig; }, 1500);
+      }).catch(() => {});
+    });
+  </script>
+</body>
+</html>
+

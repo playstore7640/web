@@ -1,0 +1,13 @@
+{
+  "name": "tone-converter",
+  "version": "1.0.0",
+  "description": "한국어 말투 변환기 - 친한 친구 / 어린 아이 / 교수님·상사 모드",
+  "private": true,
+  "scripts": {
+    "dev": "npx serve . -p 3000",
+    "start": "npx serve . -p 3000"
+  },
+  "keywords": ["korean", "tone", "rewrite"],
+  "author": "",
+  "license": "MIT"
+}
